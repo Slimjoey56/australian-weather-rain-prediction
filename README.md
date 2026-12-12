@@ -1,64 +1,63 @@
-# Australian Weather — Rain Classification
+# Rainfall Prediction: Will It Rain Tomorrow in Melbourne?
 
-A machine learning notebook exploring how historical Australian weather observations can be used for binary rainfall classification.
+**A binary classifier built with a scikit-learn pipeline that predicts next-day rain from daily weather observations, with particular care taken to avoid data leakage.**
 
-## Research Question
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-F7931E?logo=scikitlearn&logoColor=white)
+![pandas](https://img.shields.io/badge/pandas-150458?logo=pandas&logoColor=white)
+![Jupyter](https://img.shields.io/badge/Jupyter-F37626?logo=jupyter&logoColor=white)
 
-Can weather measurements help distinguish days with and without rainfall, and how do Logistic Regression and Random Forest compare on this task?
+## Problem
 
-## Dataset and Features
-
-The project uses historical weather observations with fields related to temperature, humidity, wind, pressure, and rainfall.
-
-**Important target-label note:** The existing project description identifies `RainToday` as the prediction target and says it was derived from `RainTomorrow`. These are different prediction tasks. The exact label transformation and feature availability must be checked in the notebook before interpreting the results as next-day rainfall forecasting.
+Given today's weather in the Melbourne area (temperature, humidity, pressure, wind, sunshine, cloud cover and rainfall), predict whether it will rain **tomorrow**. Rain falls on only about 22% of days, so always guessing "no rain" would already be about 78% accurate. The model has to beat that, and recall on rainy days matters more than overall accuracy.
 
 ## Approach
 
-1. Explore the dataset and relevant features.
-2. Prepare categorical and numerical predictors.
-3. Engineer date-related seasonal features.
-4. Train Logistic Regression and Random Forest classifiers.
-5. Compare classification performance.
+1. **Data:** Australian Bureau of Meteorology daily observations ([Kaggle "Rain in Australia"](https://www.kaggle.com/datasets/jsphyg/weather-dataset-rattle-package)), filtered to Melbourne, Melbourne Airport and Watsonia (7,557 complete records).
+2. **Feature engineering:** a `Season` feature derived from the date; `Location` kept as a categorical feature.
+3. **Preprocessing pipeline:** `ColumnTransformer` with `StandardScaler` for numeric columns and `OneHotEncoder` for categorical columns, inside a single `Pipeline`, so no preprocessing ever sees test data.
+4. **Model selection:** Random Forest tuned with `GridSearchCV` (number of trees, depth, minimum split size), compared with Logistic Regression.
+5. **Leakage control:** the notebook states the forecast horizon explicitly (predictions are made after the day's observations), uses a **chronological train/test split** (the final 20% of dates), and uses `TimeSeriesSplit` for cross-validation.
 
-## Technologies
+## Results
 
-- Python
-- Pandas
-- NumPy
-- scikit-learn
-- Matplotlib
-- Jupyter Notebook
+From the saved notebook run, on held-out data:
 
-## Reported Result
+| Metric | No rain | Rain |
+|---|---:|---:|
+| Precision | 0.86 | 0.75 |
+| Recall | 0.95 | **0.51** |
+| F1-score | 0.90 | 0.61 |
 
-The earlier README reports a true-positive rate of approximately 70% for Random Forest. This figure has not been independently reproduced here and should be checked against the notebook's evaluation output, target definition, and test-set construction.
+**Overall accuracy: 0.84**, compared with 0.78 for always predicting "no rain".
 
-## Repository Contents
+<p align="center">
+  <img src="images/confusion_matrix.png" width="45%" alt="Confusion matrix">
+  <img src="images/feature_importance.png" width="52%" alt="Top 20 feature importances">
+</p>
 
-```text
-.
-├── australian-weather-rain-prediction.ipynb
-└── README.md
-```
+**What the results show**
 
-## Running the Notebook
+- Afternoon humidity, air pressure (9am and 3pm) and hours of sunshine are the strongest predictors.
+- The model is reliable on dry days but **misses about half of rainy days** (recall 0.51). For a rain forecast that is the error that matters most.
+- Next steps: class weighting or adjusting the decision threshold to raise rain recall, evaluation with rolling-origin validation, and gradient-boosted models.
 
-Install the packages imported in the notebook and open it with Jupyter:
+## Run it
 
 ```bash
-jupyter notebook
+git clone https://github.com/Slimjoey56/australian-weather-rain-prediction.git
+cd australian-weather-rain-prediction
+pip install -r requirements.txt
+jupyter notebook australian-weather-rain-prediction.ipynb
 ```
 
-A `requirements.txt` file is not currently present, so dependency installation must be completed manually until one is added.
+The notebook downloads the dataset itself.
 
-## Limitations and Next Steps
+## Context
 
-- Verify the target variable and prediction horizon.
-- Confirm that no target-derived features leak into the model inputs.
-- Report precision, recall, F1-score, confusion matrix, and evaluation split.
-- Document the source and date range of the dataset.
+Final project for the IBM *Machine Learning with Python* course (IBM Data Science Professional Certificate), extended with an explicit leakage analysis and time-ordered validation.
 
 ## Author
 
-Jehosaphat Brobbey Impiani  
-[GitHub](https://github.com/Slimjoey56)
+**Jehosaphat Brobbey Impiani**
+[GitHub](https://github.com/Slimjoey56) · [LinkedIn](https://www.linkedin.com/in/jehosaphat-brobbey-impiani-9797b8252/)

@@ -1,0 +1,7 @@
+.idea/
+__pycache__/
+*.pyc
+*.iml
+.ipynb_checkpoints/
+.venv/
+.DS_Store
